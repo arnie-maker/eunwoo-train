@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>은우의 손기차</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1026;font-family:-apple-system,sans-serif;}
+  canvas{display:block;width:100%;height:100%;touch-action:none;}
+  #hint{position:fixed;left:50%;top:16px;transform:translateX(-50%);color:#fff;opacity:.8;
+        font-size:18px;background:rgba(0,0,0,.35);padding:8px 16px;border-radius:20px;text-align:center;}
+  #back{position:fixed;left:12px;bottom:12px;color:#fff;opacity:.6;font-size:15px;
+        background:rgba(0,0,0,.35);padding:6px 12px;border-radius:14px;text-decoration:none;}
+  #sp{position:fixed;right:14px;top:16px;color:#ffe08a;font-size:20px;font-weight:700;
+      background:rgba(0,0,0,.35);padding:8px 14px;border-radius:18px;}
+</style>
+</head>
+<body>
+<div id="hint">손가락으로 문질러야 기차가 가요</div>
+<div id="sp">0</div>
+<a id="back" href="./">← 원래 기차</a>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),spEl=document.getElementById('sp');
+let W,H;function fit(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;}
+fit();addEventListener('resize',fit);
+
+let speed=0, t=0, push=0, lastX=null, flakes=[];
+for(let i=0;i<140;i++)flakes.push({x:Math.random(),y:Math.random(),s:.3+Math.random(),r:1+Math.random()*2.5});
+
+// 손으로 문지른 거리만큼만 밀린다. 놓으면 곧 선다.
+function down(e){lastX=e.clientX!==undefined?e.clientX:0;}
+function move(e){
+  if(lastX===null)return;
+  const cx=e.clientX!==undefined?e.clientX:0;
+  push+=Math.abs(cx-lastX)*0.09;   // 문지른 만큼 힘
+  if(push>26)push=26;
+  lastX=cx;
+}
+function up(){lastX=null;}
+addEventListener('pointerdown',down);
+addEventListener('pointermove',move);
+addEventListener('pointerup',up);
+addEventListener('pointercancel',up);
+// 키보드로도: 좌우 화살표 번갈아
+let lastKey='';
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    if(e.key!==lastKey){push=Math.min(26,push+2.2);lastKey=e.key;}
+  }
+});
+
+function bear(g,s){
+  g.save();g.scale(s,s);
+  g.fillStyle='#8b5a2b';
+  g.beginPath();g.arc(0,-6,7,0,7);g.fill();
+  g.beginPath();g.arc(-6,-12,3.2,0,7);g.arc(6,-12,3.2,0,7);g.fill();
+  g.fillStyle='#e8c9a0';g.beginPath();g.arc(0,-3,3.6,0,7);g.fill();
+  g.fillStyle='#000';g.beginPath();g.arc(-2.6,-8,1,0,7);g.arc(2.6,-8,1,0,7);g.arc(0,-4,1.3,0,7);g.fill();
+  g.fillStyle='#d33';g.beginPath();g.moveTo(-8,-14);g.lineTo(8,-14);g.lineTo(0,-24);g.closePath();g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(0,-24,2.5,0,7);g.fill();
+  g.restore();
+}
+function santa(g,s,wave){
+  g.save();g.scale(s,s);
+  g.fillStyle='#c0392b';g.fillRect(-8,-14,16,16);
+  g.fillStyle='#f2d3b3';g.beginPath();g.arc(0,-20,7,0,7);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(0,-15,6,0,Math.PI);g.fill();
+  g.fillStyle='#c0392b';g.beginPath();g.moveTo(-8,-25);g.lineTo(8,-25);g.lineTo(2,-36);g.closePath();g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(2,-36,2.6,0,7);g.fill();g.fillRect(-8,-27,16,3);
+  g.fillStyle='#000';g.beginPath();g.arc(-2.6,-21,1,0,7);g.arc(2.6,-21,1,0,7);g.fill();
+  g.save();g.translate(8,-12);g.rotate(-0.9+Math.sin(wave*6)*0.5);
+  g.fillStyle='#c0392b';g.fillRect(0,-2,10,4);g.fillStyle='#fff';g.beginPath();g.arc(11,0,2.6,0,7);g.fill();g.restore();
+  g.restore();
+}
+
+function loop(){
+  // 손힘이 있으면 빨라지고, 없으면 마찰로 곧 멈춘다
+  speed+=(push-speed)*0.10;
+  push*=0.94;
+  if(speed<0.02)speed=0;
+  t+=speed;
+  spEl.textContent=Math.round(speed*12);
+
+  const s=devicePixelRatio*(Math.min(innerWidth,900)/380);
+  x.fillStyle='#0b1026';x.fillRect(0,0,W,H);
+  x.fillStyle='#fdf6d8';x.beginPath();x.arc(W*0.82,H*0.2,34*devicePixelRatio,0,7);x.fill();
+  x.fillStyle='#16204a';x.beginPath();x.moveTo(0,H*0.78);
+  for(let i=0;i<=20;i++)x.lineTo(W*i/20,H*0.78-Math.sin(i*0.7+t*0.002)*24*devicePixelRatio);
+  x.lineTo(W,H);x.lineTo(0,H);x.fill();
+  x.fillStyle='#e9f0ff';x.fillRect(0,H*0.86,W,H*0.14);
+  for(let i=0;i<14;i++){
+    let px=((i*260*devicePixelRatio - t*devicePixelRatio*3)%(W+300*devicePixelRatio)+W+300*devicePixelRatio)%(W+300*devicePixelRatio)-150*devicePixelRatio;
+    x.fillStyle='#0e3b2e';
+    for(let k=0;k<3;k++){x.beginPath();x.moveTo(px-26*devicePixelRatio,H*0.87-k*22*devicePixelRatio);
+      x.lineTo(px+26*devicePixelRatio,H*0.87-k*22*devicePixelRatio);x.lineTo(px,H*0.87-(k*22+46)*devicePixelRatio);x.closePath();x.fill();}
+  }
+  x.fillStyle='#5b4636';x.fillRect(0,H*0.9,W,6*devicePixelRatio);
+  // 침목이 흘러가서 속도가 눈에 보인다
+  x.fillStyle='#3e2f22';
+  for(let i=0;i<24;i++){
+    let px=((i*90*devicePixelRatio - t*devicePixelRatio*6)%(W+120*devicePixelRatio)+W+120*devicePixelRatio)%(W+120*devicePixelRatio)-60*devicePixelRatio;
+    x.fillRect(px,H*0.9+6*devicePixelRatio,26*devicePixelRatio,7*devicePixelRatio);
+  }
+
+  const bx=W*0.42, by=H*0.9;
+  x.save();x.translate(bx,by);
+  x.translate(0,Math.sin(t*0.1)*2*devicePixelRatio*(speed>0?1:0));
+  x.fillStyle='#2e7d32';x.fillRect(-70*s/3,-46*s/3,120*s/3,46*s/3);
+  x.fillStyle='#1b5e20';x.fillRect(30*s/3,-72*s/3,34*s/3,28*s/3);
+  x.fillStyle='#444';x.fillRect(-58*s/3,-78*s/3,20*s/3,34*s/3);
+  x.save();
+  [-46,-10,26,58].forEach(w=>{
+    x.save();x.translate(w*s/3,2*s/3);x.rotate(t*0.06);
+    x.fillStyle='#333';x.beginPath();x.arc(0,0,11*s/3,0,7);x.fill();
+    x.strokeStyle='#999';x.lineWidth=1.6*s/3;
+    x.beginPath();x.moveTo(-8*s/3,0);x.lineTo(8*s/3,0);x.moveTo(0,-8*s/3);x.lineTo(0,8*s/3);x.stroke();
+    x.restore();
+  });
+  x.restore();
+  x.save();x.translate(-14*s/3,-52*s/3);bear(x,s/3*1.1);x.restore();
+  x.save();x.translate(46*s/3,-76*s/3);santa(x,s/3*0.9,t*0.02);x.restore();
+  for(let i=0;i<8;i++){const p=(t*0.05+i*7)%56;
+    x.fillStyle='rgba(255,255,255,'+(0.5-p/120)+')';
+    x.beginPath();x.arc((-48-p*1.4)*s/3,(-86-p*1.6)*s/3,(6+p*0.35)*s/3,0,7);x.fill();}
+  x.restore();
+
+  x.fillStyle='#fff';
+  flakes.forEach(f=>{f.y+=0.0012*f.s*(1+speed*0.12);f.x+=0.0004*f.s+speed*0.0006;
+    if(f.y>1)f.y=0;if(f.x>1)f.x=0;
+    x.beginPath();x.arc(f.x*W,f.y*H,f.r*devicePixelRatio,0,7);x.fill();});
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
